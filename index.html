@@ -1,0 +1,2526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Servitus Mix">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Servitus — Mixing Session Tracker</title>
+<style>
+  :root {
+    --bg: #0c0e12;
+    --bg-elev: #13161c;
+    --bg-panel: #191d25;
+    --bg-hover: #212630;
+    --border: #262c38;
+    --border-strong: #343c4c;
+    --text: #e8ecf3;
+    --text-dim: #9aa3b2;
+    --text-muted: #697385;
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.14);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.14);
+    --radius: 14px;
+    --radius-sm: 9px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.45;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(59, 130, 246, 0.08), transparent),
+      radial-gradient(ellipse 60% 35% at 90% 10%, rgba(245, 158, 11, 0.05), transparent);
+  }
+
+  button, input, textarea {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    background: none;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    background: rgba(12, 14, 18, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #1f2937, #111827);
+    border: 1px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .brand-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 14px;
+  }
+
+  .brand-bars span {
+    width: 3px;
+    border-radius: 2px;
+    background: var(--amber);
+  }
+  .brand-bars span:nth-child(1) { height: 6px; background: var(--blue); }
+  .brand-bars span:nth-child(2) { height: 14px; background: var(--amber); }
+  .brand-bars span:nth-child(3) { height: 9px; background: var(--green); }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .brand-title {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    display: inline-block;
+  }
+  .status-dot.active {
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+    animation: pulse 1.8s infinite;
+  }
+  .status-dot.paused {
+    background: var(--amber);
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+  }
+  .status-dot.wrapped {
+    background: var(--blue);
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+  }
+
+  .btn-primary {
+    background: var(--blue);
+    border-color: rgba(255,255,255,0.12);
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #2563eb;
+  }
+
+  .btn-amber {
+    background: var(--amber-soft);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fbbf24;
+    font-weight: 600;
+  }
+  .btn-amber:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.24);
+  }
+
+  .btn-green {
+    background: var(--green);
+    border-color: rgba(255,255,255,0.12);
+    color: #052e1e;
+    font-weight: 700;
+  }
+  .btn-green:hover:not(:disabled) {
+    background: #059669;
+    color: #ecfdf5;
+  }
+
+  .btn-danger {
+    background: var(--red-soft);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(239, 68, 68, 0.55);
+  }
+
+  .btn-wrap {
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.35);
+    color: #fcd34d;
+  }
+  .btn-wrap:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.2);
+  }
+
+  .btn-lg {
+    padding: 13px 22px;
+    font-size: 15px;
+    border-radius: 11px;
+  }
+
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .badge-count {
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    color: var(--text-dim);
+    border-radius: 999px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    padding: 1px 7px;
+  }
+
+  .main-container {
+    flex: 1;
+    width: 100%;
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 28px 20px 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+
+  /* PROMPT VIEW */
+  .prompt-wrapper {
+    max-width: 580px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .prompt-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 10px;
+  }
+
+  .prompt-heading {
+    font-size: clamp(28px, 4.5vw, 38px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin-bottom: 8px;
+  }
+
+  .prompt-sub {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .input, .textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .input:focus, .textarea:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+  }
+
+  .textarea {
+    resize: vertical;
+    min-height: 76px;
+    font-size: 14px;
+  }
+
+  .input-scene {
+    font-size: 18px;
+    font-weight: 600;
+    padding: 14px 16px;
+  }
+
+  .prompt-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .prompt-actions .btn-primary {
+    flex: 1;
+  }
+
+  .session-strip {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .mini-stat {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 12px 14px;
+  }
+
+  .mini-stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 3px;
+  }
+
+  .mini-stat-value {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* MIXING VIEW */
+  .mixing-layout {
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  .scene-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .scene-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .scene-title-lg {
+    font-size: clamp(22px, 3.2vw, 30px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-top: 6px;
+    word-break: break-word;
+  }
+
+  .state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+  }
+
+  .state-pill.running {
+    background: var(--green-soft);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+
+  .state-pill.paused {
+    background: var(--amber-soft);
+    color: #fbbf24;
+    border-color: rgba(245, 158, 11, 0.4);
+  }
+
+  .timer-panel {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .timer-panel.is-paused {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.06), var(--bg));
+  }
+
+  .timer-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .timer-display {
+    font-family: var(--font-mono);
+    font-size: clamp(32px, 5vw, 48px);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timer-panel.is-paused .timer-display {
+    color: #fbbf24;
+  }
+
+  .timer-step-readout {
+    text-align: right;
+  }
+
+  .step-timer-val {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress-wrap {
+    margin-bottom: 18px;
+  }
+
+  .progress-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 7px;
+  }
+
+  .progress-track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--blue), var(--amber), var(--green));
+    transition: width 0.25s ease;
+  }
+
+  .active-step-card {
+    background: linear-gradient(180deg, rgba(59, 130, 246, 0.09), rgba(25, 29, 37, 0.9));
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+
+  .active-step-card.is-final {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.12), rgba(25, 29, 37, 0.9));
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+
+  .active-step-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--blue);
+    margin-bottom: 6px;
+  }
+
+  .active-step-card.is-final .active-step-kicker {
+    color: var(--green);
+  }
+
+  .active-step-name {
+    font-size: clamp(20px, 3vw, 26px);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin-bottom: 6px;
+  }
+
+  .active-step-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .mixing-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .mixing-controls .btn-advance {
+    flex: 1;
+    min-width: 190px;
+  }
+
+  .inline-notes label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+
+  /* CHECKLIST */
+  .checklist-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .step-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .step-item.done {
+    border-color: rgba(16, 185, 129, 0.3);
+    background: rgba(16, 185, 129, 0.06);
+  }
+
+  .step-item.current {
+    border-color: rgba(245, 158, 11, 0.55);
+    background: rgba(245, 158, 11, 0.09);
+  }
+
+  .step-item.current.final-step {
+    border-color: rgba(16, 185, 129, 0.55);
+    background: rgba(16, 185, 129, 0.12);
+  }
+
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    flex-shrink: 0;
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+    background: var(--bg-panel);
+  }
+
+  .step-item.done .step-num {
+    background: var(--green);
+    border-color: var(--green);
+    color: #052e1e;
+  }
+
+  .step-item.current .step-num {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #1c1300;
+  }
+
+  .step-item.current.final-step .step-num {
+    background: var(--green);
+    border-color: var(--green);
+    color: #052e1e;
+  }
+
+  .step-item-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .step-item-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-dim);
+  }
+
+  .step-item.done .step-item-label {
+    color: var(--text);
+  }
+
+  .step-item.current .step-item-label {
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .step-item-time {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .step-item.current .step-item-time {
+    color: #fbbf24;
+  }
+
+  .step-item.done .step-item-time {
+    color: #6ee7b7;
+  }
+
+  .wrap-card-foot {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* WRAPPED SUMMARY VIEW */
+  .wrap-hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+
+  .wrap-title {
+    font-size: clamp(26px, 4vw, 34px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .wrap-subtitle {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .stat-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .stat-card .stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .stat-card .stat-value {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-card .stat-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 3px;
+  }
+
+  .section-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+
+  .section-box h3 {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+
+  .step-bar-row {
+    display: grid;
+    grid-template-columns: 200px 1fr 72px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 9px;
+    font-size: 13px;
+  }
+  .step-bar-row:last-child { margin-bottom: 0; }
+
+  .step-bar-track {
+    height: 10px;
+    background: var(--bg-panel);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .step-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--blue), var(--amber));
+  }
+
+  /* TABLES */
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border-strong);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pill-sync {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .pill-sync.synced { background: var(--green-soft); color: #34d399; }
+  .pill-sync.pending { background: var(--amber-soft); color: #fbbf24; }
+  .pill-sync.local { background: var(--blue-soft); color: #93c5fd; }
+  .pill-sync.failed { background: var(--red-soft); color: #fca5a5; }
+
+  .step-breakdown-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .step-chip {
+    font-size: 11px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 7px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+  }
+
+  /* DRAWER */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.62);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: min(680px, 100vw);
+    background: var(--bg-elev);
+    border-left: 1px solid var(--border-strong);
+    z-index: 70;
+    transform: translateX(100%);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5);
+  }
+  .drawer.open {
+    transform: translateX(0);
+  }
+
+  .drawer-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 20px 28px;
+  }
+
+  .sheet-link-card {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.08));
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .sheet-link-title {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .sheet-link-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .export-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .collapsible {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+
+  .collapsible-trigger {
+    width: 100%;
+    padding: 12px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: left;
+  }
+  .collapsible-trigger:hover {
+    background: var(--bg-panel);
+  }
+
+  .collapsible-content {
+    display: none;
+    padding: 0 15px 15px;
+    border-top: 1px solid var(--border);
+  }
+  .collapsible.open .collapsible-content {
+    display: block;
+    padding-top: 14px;
+  }
+
+  .code-block {
+    background: #090b0f;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    padding: 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #cbd5e1;
+    overflow-x: auto;
+    white-space: pre;
+    margin-top: 10px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  /* MODAL */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    z-index: 90;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    width: min(460px, 100%);
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  }
+
+  .modal h3 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .modal p {
+    font-size: 13.5px;
+    color: var(--text-dim);
+    margin-bottom: 18px;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* SHORTCUT BAR */
+  .shortcut-bar {
+    padding: 10px 20px;
+    border-top: 1px solid var(--border);
+    background: rgba(12, 14, 18, 0.92);
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-right: 4px;
+  }
+
+  /* TOAST */
+  .toast-wrap {
+    position: fixed;
+    bottom: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: #1f2531;
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .toast.success { border-color: rgba(16, 185, 129, 0.5); color: #a7f3d0; }
+  .toast.warn { border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+
+  .empty-state {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--text-muted);
+    font-size: 13px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 10px;
+  }
+
+  a.btn {
+    text-decoration: none;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  @media (max-width: 840px) {
+    .mixing-layout {
+      grid-template-columns: 1fr;
+    }
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .session-strip {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+    .step-bar-row {
+      grid-template-columns: 135px 1fr 64px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .app-header {
+      padding: 10px 12px;
+    }
+    .main-container {
+      padding: 16px 12px 24px;
+    }
+    .card {
+      padding: 18px;
+    }
+    .brand-sub {
+      display: none;
+    }
+    .session-strip {
+      grid-template-columns: 1fr;
+    }
+    .timer-step-readout {
+      text-align: left;
+    }
+  }
+
+  /* PWA & Mobile Safe-Area Enhancements */
+  .app-header {
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+  }
+  .shortcut-bar {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+  }
+  .drawer-header {
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+  .drawer-body {
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+  @media (max-width: 600px) {
+    .app-header {
+      padding-left: max(12px, env(safe-area-inset-left));
+      padding-right: max(12px, env(safe-area-inset-right));
+    }
+    .btn {
+      min-height: 44px;
+    }
+    .btn-sm {
+      min-height: 38px;
+    }
+    .shortcut-bar {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <div class="brand-bars"><span></span><span></span><span></span></div>
+    </div>
+    <div class="brand-text">
+      <div class="brand-title">Servitus — Mixing Session Tracker</div>
+      <div class="brand-sub">
+        <span id="headerStatusDot" class="status-dot"></span>
+        <span id="headerStatusText">Ready for next scene</span>
+      </div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button id="btnOpenLog" class="btn" type="button" title="Open Session Log & Export (L)">
+      <span>Session Log</span>
+      <span id="logCountBadge" class="badge-count">0</span>
+    </button>
+    <button id="btnWrapHeader" class="btn btn-wrap" type="button">
+      <span>That's a wrap!</span>
+    </button>
+  </div>
+</header>
+
+<main class="main-container">
+  <!-- VIEW 1: NEW SCENE PROMPT -->
+  <section id="viewPrompt" class="prompt-wrapper">
+    <div class="card">
+      <div class="prompt-eyebrow">Servitus • Feature Film Audio Mixing</div>
+      <h1 class="prompt-heading">Which scene is it?</h1>
+      <p class="prompt-sub">Enter the scene number or title to start your 6-step mixing timer. Everything saves automatically to this browser.</p>
+
+      <form id="promptForm" autocomplete="off">
+        <div class="field">
+          <label for="sceneInput">Scene Number / Name</label>
+          <input id="sceneInput" class="input input-scene" type="text" placeholder="e.g. Scene 12A — Diner Confrontation" required>
+        </div>
+        <div class="field">
+          <label for="sceneNotesInput">Optional Notes (markers, temp notes, issues to watch)</label>
+          <textarea id="sceneNotesInput" class="textarea" placeholder="Optional — e.g. boom rustle at 01:04:12, check reverb tail on door slam..."></textarea>
+        </div>
+        <div class="prompt-actions">
+          <button id="btnStartMixing" class="btn btn-primary btn-lg" type="submit">Start Mixing →</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="session-strip">
+      <div class="mini-stat">
+        <div class="mini-stat-label">Scenes Logged</div>
+        <div id="stripScenes" class="mini-stat-value">0</div>
+      </div>
+      <div class="mini-stat">
+        <div class="mini-stat-label">Total Active Time</div>
+        <div id="stripTotalTime" class="mini-stat-value">00:00:00</div>
+      </div>
+      <div class="mini-stat">
+        <div class="mini-stat-label">Avg / Scene</div>
+        <div id="stripAvgTime" class="mini-stat-value">--:--</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: ACTIVE 6-STEP MIXING -->
+  <section id="viewMixing" class="hidden">
+    <div class="mixing-layout">
+      <div class="card">
+        <div class="scene-meta-row">
+          <div>
+            <span class="scene-badge" id="mixSceneBadge">ACTIVE SCENE</span>
+            <h2 class="scene-title-lg" id="mixSceneTitle">Scene</h2>
+          </div>
+          <div id="mixStatePill" class="state-pill running">
+            <span class="status-dot active"></span>
+            <span id="mixStateLabel">MIXING</span>
+          </div>
+        </div>
+
+        <div id="timerPanel" class="timer-panel">
+          <div>
+            <div class="timer-label">Active Scene Time (Paused Excluded)</div>
+            <div id="sceneTimerDisplay" class="timer-display">00:00:00</div>
+          </div>
+          <div class="timer-step-readout">
+            <div class="timer-label">Current Step</div>
+            <div id="stepTimerDisplay" class="step-timer-val">00:00</div>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-head">
+            <span id="progressLabel">Step 1 of 6</span>
+            <span id="progressPct" class="mono">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill" style="width: 16.6%;"></div>
+          </div>
+        </div>
+
+        <div id="activeStepCard" class="active-step-card">
+          <div id="activeStepKicker" class="active-step-kicker">Step 1 of 6</div>
+          <div id="activeStepName" class="active-step-name">Panning</div>
+          <div id="activeStepDesc" class="active-step-desc">Set stereo/surround placement for dialogue, ADR, foley, and effects.</div>
+        </div>
+
+        <div class="mixing-controls">
+          <button id="btnPrevStep" class="btn btn-lg" type="button" title="Previous Step (ArrowLeft)">← Back</button>
+          <button id="btnPauseResume" class="btn btn-amber btn-lg" type="button" title="Pause / Resume (Space)">Pause</button>
+          <button id="btnNextStep" class="btn btn-primary btn-lg btn-advance" type="button" title="Next Step (Enter / ArrowRight)">Done → Next Step</button>
+        </div>
+
+        <div class="inline-notes">
+          <label for="activeNotesInput">Scene Notes (auto-saved)</label>
+          <textarea id="activeNotesInput" class="textarea" rows="2" placeholder="Jot marker numbers, EQ tweaks, or follow-up notes while mixing..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="checklist-title">
+          <span>6-Step Checklist</span>
+          <span id="checklistDoneCount" class="mono">0/6</span>
+        </div>
+        <ul id="stepChecklist" class="step-list"></ul>
+
+        <div class="wrap-card-foot">
+          <span id="startedAtLabel" class="mono">Started --:--</span>
+          <button id="btnWrapInline" class="btn btn-wrap btn-sm" type="button">That's a wrap!</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: SESSION WRAP SUMMARY -->
+  <section id="viewWrapped" class="hidden">
+    <div class="card">
+      <div class="wrap-hero">
+        <div>
+          <div class="prompt-eyebrow" style="color: var(--green);">Session Complete</div>
+          <h1 class="wrap-title">That's a wrap!</h1>
+          <p id="wrapTimestampRange" class="wrap-subtitle">Session summary</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btnWrapExportCsv" class="btn btn-primary" type="button">Export CSV</button>
+          <button id="btnWrapCopyTsv" class="btn" type="button">Copy Rows (TSV)</button>
+          <a id="wrapSheetLink" class="btn btn-green" href="https://docs.google.com/spreadsheets/d/1GW4vAC2tcEOLPmy-yhl3afrzajgxRTQZdSqZJr-zvzE/edit" target="_blank" rel="noopener noreferrer">Open Google Sheet ↗</a>
+          <button id="btnNewSession" class="btn" type="button">Start New Session</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Scenes Mixed</div>
+          <div id="wrapStatScenes" class="stat-value">0</div>
+          <div class="stat-sub">Completed this session</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Active Time</div>
+          <div id="wrapStatTotal" class="stat-value">00:00:00</div>
+          <div id="wrapStatTotalMin" class="stat-sub">0.00 minutes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Average / Scene</div>
+          <div id="wrapStatAvg" class="stat-value">00:00:00</div>
+          <div id="wrapStatAvgMin" class="stat-sub">0.00 minutes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Google Sheet Sync</div>
+          <div id="wrapStatSync" class="stat-value" style="font-size:17px;">Ready</div>
+          <div id="wrapStatSyncSub" class="stat-sub">Export or copy anytime</div>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <h3>Average Time by Mixing Step</h3>
+        <div id="wrapStepBars"></div>
+      </div>
+
+      <div class="section-box">
+        <h3>All Recorded Scenes</h3>
+        <div id="wrapScenesTableWrap" class="table-wrap"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="shortcut-bar">
+  <span><span class="kbd">Space</span> Pause / Resume</span>
+  <span><span class="kbd">Enter</span> / <span class="kbd">→</span> Next step</span>
+  <span><span class="kbd">←</span> Back</span>
+  <span><span class="kbd">L</span> Session Log &amp; Export</span>
+  <span><span class="kbd">Esc</span> Close panel</span>
+</footer>
+
+<!-- SESSION LOG & EXPORT DRAWER -->
+<div id="drawerBackdrop" class="drawer-backdrop"></div>
+<aside id="logDrawer" class="drawer" aria-label="Session Log and Export">
+  <div class="drawer-header">
+    <div>
+      <h2 style="font-size:16px; font-weight:700;">Session Log &amp; Export</h2>
+      <div style="font-size:12px; color:var(--text-muted);">Synced locally in this browser • zero external dependencies</div>
+    </div>
+    <button id="btnCloseLog" class="btn btn-sm" type="button">Close</button>
+  </div>
+  <div class="drawer-body">
+    <div class="sheet-link-card">
+      <div>
+        <div class="sheet-link-title">Servitus - Mixing Log</div>
+        <div class="sheet-link-sub">Drive folder: Mixing Time Log</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a class="btn btn-green btn-sm" href="https://docs.google.com/spreadsheets/d/1GW4vAC2tcEOLPmy-yhl3afrzajgxRTQZdSqZJr-zvzE/edit" target="_blank" rel="noopener noreferrer">Open Google Sheet ↗</a>
+        <a class="btn btn-sm" href="https://drive.google.com/drive/folders/1bFocMv2g0pFSsPbVCToU3p0RUDBhkIgD" target="_blank" rel="noopener noreferrer">Folder ↗</a>
+      </div>
+    </div>
+
+    <div class="export-row">
+      <button id="btnExportCsv" class="btn btn-primary btn-sm" type="button">Export CSV</button>
+      <button id="btnCopyTsv" class="btn btn-sm" type="button">Copy Rows (TSV for Sheets)</button>
+      <button id="btnRetrySync" class="btn btn-sm hidden" type="button">Sync Pending Rows</button>
+    </div>
+
+    <!-- Optional Live Auto-Sync Settings -->
+    <div id="syncCollapsible" class="collapsible">
+      <button id="btnToggleSyncHelp" class="collapsible-trigger" type="button">
+        <span>Optional: Live Auto-Sync to Google Sheet (2-min setup)</span>
+        <span id="syncStatusChip" class="pill-sync local">Manual</span>
+      </button>
+      <div class="collapsible-content">
+        <p style="font-size:12.5px; color:var(--text-dim); margin-bottom:10px;">
+          Paste your deployed Google Apps Script Web App URL below so every finished scene (including all 6 per-step durations in minutes) auto-appends straight into the <strong>Mixing Log</strong> tab (columns A–M).
+        </p>
+        <div class="field" style="margin-bottom:10px;">
+          <label for="appsScriptUrlInput">Apps Script Web App URL</label>
+          <input id="appsScriptUrlInput" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:12.5px; padding:9px 11px;">
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <button id="btnSaveSyncUrl" class="btn btn-primary btn-sm" type="button">Save URL</button>
+          <button id="btnTestSync" class="btn btn-sm" type="button">Send Test Row</button>
+          <button id="btnClearSyncUrl" class="btn btn-danger btn-sm" type="button">Disconnect</button>
+        </div>
+
+        <div style="font-size:12px; color:var(--text-dim); line-height:1.55;">
+          <strong>2-Minute Setup:</strong>
+          <ol style="padding-left:18px; margin-top:4px; display:flex; flex-direction:column; gap:3px;">
+            <li>Open <strong>Servitus - Mixing Log</strong> and click <strong>Extensions → Apps Script</strong>.</li>
+            <li>Replace the code with the snippet below and click <strong>Save</strong>.</li>
+            <li>Click <strong>Deploy → New deployment</strong>, choose <strong>Web app</strong>.</li>
+            <li>Set <em>Execute as</em>: <strong>Me</strong>, and <em>Who has access</em>: <strong>Anyone</strong>.</li>
+            <li>Copy the Web app URL ending in <code>/exec</code> and paste it above.</li>
+          </ol>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+          <span style="font-size:11.5px; color:var(--text-muted); font-family:var(--font-mono);">Code.gs</span>
+          <button id="btnCopyAppsScript" class="btn btn-sm" type="button">Copy Code.gs</button>
+        </div>
+        <pre id="appsScriptCode" class="code-block"></pre>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="font-size:12px; text-transform:uppercase; letter-spacing:0.07em; color:var(--text-dim);">Recorded Scenes</h3>
+      <span id="drawerSummaryText" class="mono" style="font-size:12px; color:var(--text-muted);">0 scenes • 00:00:00</span>
+    </div>
+    <div id="drawerScenesContainer"></div>
+  </div>
+</aside>
+
+<!-- WRAP CONFIRMATION MODAL -->
+<div id="wrapModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wrapModalTitle">
+  <div class="modal">
+    <h3 id="wrapModalTitle">Wrap this mixing session?</h3>
+    <p id="wrapModalText">This will officially end the session and display your full summary report.</p>
+    <div id="wrapModalActions" class="modal-actions"></div>
+  </div>
+</div>
+
+<!-- RESET CONFIRMATION MODAL -->
+<div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+  <div class="modal">
+    <h3 id="resetModalTitle">Start a new mixing session?</h3>
+    <p>Choose whether to clear the current recorded scenes or keep them in your log while starting a fresh session clock.</p>
+    <div class="modal-actions">
+      <button id="btnResetCancel" class="btn" type="button">Cancel</button>
+      <button id="btnResetKeep" class="btn btn-primary" type="button">Keep Log &amp; Continue</button>
+      <button id="btnResetClear" class="btn btn-danger" type="button">Clear All &amp; Start Fresh</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'film_mixing_session_tracker_v1';
+  const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1GW4vAC2tcEOLPmy-yhl3afrzajgxRTQZdSqZJr-zvzE/edit';
+
+  const STEPS = [
+    { name: 'Panning', desc: 'Set stereo or surround placement across dialogue, ADR, foley, and effects.' },
+    { name: 'Reverb settings', desc: 'Dial room size, pre-delay, decay, and spatial matching for the scene.' },
+    { name: 'Send automations', desc: 'Write reverb, delay, and FX send automation moves to picture.' },
+    { name: 'Balance again - volume and EQ', desc: 'Refine stem levels, dialogue clarity, dynamics, and tonal EQ balance.' },
+    { name: 'Fix the problem on the markers', desc: 'Resolve flagged clicks, breaths, sync issues, or marker notes.' },
+    { name: 'Finish. Next scene.', desc: 'Final quick pass & print check. Press Finish to log this scene and move on.' }
+  ];
+
+  const STEP_COLUMN_HEADERS = [
+    'Panning (min)',
+    'Reverb settings (min)',
+    'Send automations (min)',
+    'Balance again - vol & EQ (min)',
+    'Fix markers (min)',
+    'Finish (min)'
+  ];
+
+  const CODE_GS_SNIPPET = `function doPost(e) {
+  var sheetName = "Mixing Log";
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
+  var data = JSON.parse(e.postData.contents);
+  var stepMins = Array.isArray(data.stepMinutes) ? data.stepMinutes : [];
+
+  sheet.appendRow([
+    data.scene || "",
+    data.durationHMS || "00:00:00",
+    data.durationMin != null ? Number(data.durationMin) : 0,
+    data.startDisplay || "",
+    data.finishDisplay || "",
+    data.status || "Completed",
+    data.notes || "",
+    stepMins[0] != null ? Number(stepMins[0]) : 0,
+    stepMins[1] != null ? Number(stepMins[1]) : 0,
+    stepMins[2] != null ? Number(stepMins[2]) : 0,
+    stepMins[3] != null ? Number(stepMins[3]) : 0,
+    stepMins[4] != null ? Number(stepMins[4]) : 0,
+    stepMins[5] != null ? Number(stepMins[5]) : 0
+  ]);
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+  const defaultState = () => ({
+    view: 'prompt', // 'prompt' | 'mixing' | 'wrapped'
+    sessionStartISO: null,
+    sessionEndISO: null,
+    currentScene: null, // { name, notes, startISO, startDisplay, stepIndex, stepDurationsMs[6] }
+    isPaused: false,
+    activeSceneElapsedMs: 0,
+    activeStepElapsedMs: 0,
+    lastTickAt: null,
+    scenes: [],
+    appsScriptUrl: ''
+  });
+
+  let state = loadState();
+  let tickInterval = null;
+
+  // DOM helpers
+  const $ = (id) => document.getElementById(id);
+
+  const memoryStore = {};
+  const safeStorage = {
+    get(key) {
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          return window.localStorage.getItem(key);
+        }
+      } catch (e) {}
+      return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+    },
+    set(key, val) {
+      memoryStore[key] = val;
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(key, val);
+        }
+      } catch (e) {}
+    }
+  };
+
+  function loadState() {
+    try {
+      const raw = safeStorage.get(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      const merged = Object.assign(defaultState(), parsed && typeof parsed === 'object' ? parsed : {});
+      if (!['prompt', 'mixing', 'wrapped'].includes(merged.view)) merged.view = 'prompt';
+      if (merged.view === 'mixing' && !merged.currentScene) merged.view = 'prompt';
+      if (!Array.isArray(merged.scenes)) merged.scenes = [];
+      if (merged.currentScene && !Array.isArray(merged.currentScene.stepDurationsMs)) {
+        merged.currentScene.stepDurationsMs = [0, 0, 0, 0, 0, 0];
+      }
+      // Safe resume after shutdown / long tab close: avoid inflating active time
+      if (merged.view === 'mixing' && merged.currentScene && !merged.isPaused && merged.lastTickAt) {
+        const gap = Date.now() - merged.lastTickAt;
+        if (gap > 15000) {
+          merged.isPaused = true;
+          setTimeout(() => {
+            showToast('Resumed paused at last saved time — press Space to continue', 'warn');
+          }, 350);
+        } else if (gap > 0) {
+          merged.activeSceneElapsedMs += gap;
+          merged.activeStepElapsedMs += gap;
+          merged.lastTickAt = Date.now();
+        }
+      }
+      return merged;
+    } catch (e) {
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      safeStorage.set(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // Ignore serialization errors
+    }
+  }
+
+  function pad2(n) {
+    return String(Math.floor(Math.max(0, n))).padStart(2, '0');
+  }
+
+  function formatHMS(ms) {
+    const totalSec = Math.floor(Math.max(0, ms) / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+  }
+
+  function formatMS(ms) {
+    const totalSec = Math.floor(Math.max(0, ms) / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+    return `${pad2(m)}:${pad2(s)}`;
+  }
+
+  function formatDateTime(dateObj) {
+    const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+    if (isNaN(d.getTime())) return '';
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(message, type = '') {
+    const wrap = $('toastWrap');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = message;
+    wrap.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => {
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), 220);
+    }, 3000);
+  }
+
+  function startTicker() {
+    if (tickInterval) {
+      clearInterval(tickInterval);
+      tickInterval = null;
+    }
+    tickInterval = setInterval(() => {
+      if (state.view === 'mixing' && state.currentScene && !state.isPaused) {
+        const now = Date.now();
+        if (state.lastTickAt) {
+          const delta = Math.max(0, Math.min(now - state.lastTickAt, 5000));
+          state.activeSceneElapsedMs += delta;
+          state.activeStepElapsedMs += delta;
+        }
+        state.lastTickAt = now;
+        updateTimersUI();
+        saveState();
+      }
+    }, 250);
+  }
+
+  function commitCurrentStepElapsed() {
+    if (!state.currentScene) return;
+    const idx = state.currentScene.stepIndex;
+    state.currentScene.stepDurationsMs[idx] =
+      (state.currentScene.stepDurationsMs[idx] || 0) + state.activeStepElapsedMs;
+    state.activeStepElapsedMs = 0;
+  }
+
+  function updateTimersUI() {
+    if (state.view !== 'mixing' || !state.currentScene) return;
+    $('sceneTimerDisplay').textContent = formatHMS(state.activeSceneElapsedMs);
+    $('stepTimerDisplay').textContent = formatMS(state.activeStepElapsedMs);
+    const activeTimeEl = document.querySelector(`.step-item[data-step="${state.currentScene.stepIndex}"] .step-item-time`);
+    if (activeTimeEl) {
+      const totalForStep = (state.currentScene.stepDurationsMs[state.currentScene.stepIndex] || 0) + state.activeStepElapsedMs;
+      activeTimeEl.textContent = formatMS(totalForStep);
+    }
+  }
+
+  function render() {
+    // View visibility
+    $('viewPrompt').classList.toggle('hidden', state.view !== 'prompt');
+    $('viewMixing').classList.toggle('hidden', state.view !== 'mixing');
+    $('viewWrapped').classList.toggle('hidden', state.view !== 'wrapped');
+
+    // Header status
+    const dot = $('headerStatusDot');
+    const txt = $('headerStatusText');
+    dot.className = 'status-dot';
+    if (state.view === 'mixing' && state.currentScene) {
+      if (state.isPaused) {
+        dot.classList.add('paused');
+        txt.textContent = `Paused • ${state.currentScene.name}`;
+      } else {
+        dot.classList.add('active');
+        txt.textContent = `Mixing • ${state.currentScene.name}`;
+      }
+    } else if (state.view === 'wrapped') {
+      dot.classList.add('wrapped');
+      txt.textContent = 'Session wrapped';
+    } else {
+      txt.textContent = state.scenes.length ? `${state.scenes.length} scene${state.scenes.length === 1 ? '' : 's'} logged` : 'Ready for next scene';
+    }
+
+    $('logCountBadge').textContent = String(state.scenes.length);
+    $('btnWrapHeader').classList.toggle('hidden', state.view === 'wrapped');
+
+    // Prompt stats strip
+    const totalMs = state.scenes.reduce((acc, s) => acc + (s.durationMs || s.durationSec * 1000 || 0), 0);
+    const avgMs = state.scenes.length ? totalMs / state.scenes.length : 0;
+    $('stripScenes').textContent = String(state.scenes.length);
+    $('stripTotalTime').textContent = formatHMS(totalMs);
+    $('stripAvgTime').textContent = state.scenes.length ? formatMS(avgMs) : '--:--';
+
+    if (state.view === 'mixing' && state.currentScene) {
+      renderMixingView();
+    } else if (state.view === 'wrapped') {
+      renderWrappedView();
+    }
+
+    renderDrawer();
+  }
+
+  function renderMixingView() {
+    const cs = state.currentScene;
+    const idx = cs.stepIndex;
+    const isFinal = idx === STEPS.length - 1;
+
+    $('mixSceneTitle').textContent = cs.name;
+    $('mixSceneBadge').textContent = `SCENE ${state.scenes.length + 1} IN SESSION`;
+    $('startedAtLabel').textContent = `Started ${(cs.startDisplay || '').slice(11, 16) || '--:--'}`;
+
+    const pill = $('mixStatePill');
+    const panel = $('timerPanel');
+    if (state.isPaused) {
+      pill.className = 'state-pill paused';
+      pill.innerHTML = '<span class="status-dot paused"></span><span>PAUSED</span>';
+      panel.classList.add('is-paused');
+      $('btnPauseResume').textContent = 'Resume';
+      $('btnPauseResume').className = 'btn btn-green btn-lg';
+    } else {
+      pill.className = 'state-pill running';
+      pill.innerHTML = '<span class="status-dot active"></span><span>MIXING</span>';
+      panel.classList.remove('is-paused');
+      $('btnPauseResume').textContent = 'Pause';
+      $('btnPauseResume').className = 'btn btn-amber btn-lg';
+    }
+
+    const pct = Math.round((idx / STEPS.length) * 100);
+    $('progressLabel').textContent = `Step ${idx + 1} of ${STEPS.length}`;
+    $('progressPct').textContent = `${pct}%`;
+    $('progressFill').style.width = `${Math.max(12, ((idx + 1) / STEPS.length) * 100)}%`;
+
+    const activeCard = $('activeStepCard');
+    activeCard.classList.toggle('is-final', isFinal);
+    $('activeStepKicker').textContent = isFinal ? 'FINAL STEP • 6 OF 6' : `STEP ${idx + 1} OF ${STEPS.length}`;
+    $('activeStepName').textContent = STEPS[idx].name;
+    $('activeStepDesc').textContent = STEPS[idx].desc;
+
+    $('btnPrevStep').disabled = idx === 0;
+    const nextBtn = $('btnNextStep');
+    if (isFinal) {
+      nextBtn.textContent = 'Finish Scene & Next ✓';
+      nextBtn.className = 'btn btn-green btn-lg btn-advance';
+    } else {
+      nextBtn.textContent = 'Done → Next Step';
+      nextBtn.className = 'btn btn-primary btn-lg btn-advance';
+    }
+
+    const notesEl = $('activeNotesInput');
+    if (document.activeElement !== notesEl) {
+      notesEl.value = cs.notes || '';
+    }
+
+    // Checklist
+    const ul = $('stepChecklist');
+    ul.innerHTML = '';
+    STEPS.forEach((step, i) => {
+      const li = document.createElement('li');
+      const isDone = i < idx;
+      const isCurr = i === idx;
+      li.className = 'step-item' + (isDone ? ' done' : '') + (isCurr ? ' current' : '') + (isCurr && isFinal ? ' final-step' : '');
+      li.dataset.step = String(i);
+
+      const savedMs = cs.stepDurationsMs[i] || 0;
+      const displayMs = isCurr ? savedMs + state.activeStepElapsedMs : savedMs;
+      const timeText = displayMs > 0 || isCurr ? formatMS(displayMs) : '--:--';
+
+      li.innerHTML = `
+        <div class="step-num">${isDone ? '✓' : i + 1}</div>
+        <div class="step-item-info">
+          <div class="step-item-label">${escapeHtml(step.name)}</div>
+        </div>
+        <div class="step-item-time">${timeText}</div>
+      `;
+      ul.appendChild(li);
+    });
+
+    $('checklistDoneCount').textContent = `${idx}/${STEPS.length}`;
+    updateTimersUI();
+  }
+
+  function renderWrappedView() {
+    const scenes = state.scenes;
+    const totalMs = scenes.reduce((a, s) => a + (s.durationMs || s.durationSec * 1000 || 0), 0);
+    const avgMs = scenes.length ? totalMs / scenes.length : 0;
+
+    $('wrapStatScenes').textContent = String(scenes.length);
+    $('wrapStatTotal').textContent = formatHMS(totalMs);
+    $('wrapStatTotalMin').textContent = `${(totalMs / 60000).toFixed(2)} minutes`;
+    $('wrapStatAvg').textContent = formatHMS(avgMs);
+    $('wrapStatAvgMin').textContent = `${(avgMs / 60000).toFixed(2)} minutes`;
+
+    const startStr = state.sessionStartISO ? formatDateTime(state.sessionStartISO) : (scenes[0]?.startDisplay || '—');
+    const endStr = state.sessionEndISO ? formatDateTime(state.sessionEndISO) : (scenes[scenes.length - 1]?.finishDisplay || '—');
+    $('wrapTimestampRange').textContent = `Started ${startStr}  •  Wrapped ${endStr}`;
+
+    const syncedCount = scenes.filter((s) => s.syncStatus === 'synced').length;
+    if (state.appsScriptUrl) {
+      $('wrapStatSync').textContent = `${syncedCount}/${scenes.length}`;
+      $('wrapStatSyncSub').textContent = syncedCount === scenes.length ? 'All rows auto-synced' : 'Some rows pending sync';
+    } else {
+      $('wrapStatSync').textContent = 'Export Ready';
+      $('wrapStatSyncSub').textContent = 'Use CSV or Copy TSV';
+    }
+
+    // Step average bar breakdown
+    const barsEl = $('wrapStepBars');
+    if (!scenes.length) {
+      barsEl.innerHTML = '<div class="empty-state">No scenes recorded in this session.</div>';
+    } else {
+      const avgs = STEPS.map((st, idx) => {
+        const sum = scenes.reduce((acc, sc) => acc + ((sc.steps && sc.steps[idx] && sc.steps[idx].durationMs) || 0), 0);
+        return { name: st.name, avgMs: sum / scenes.length };
+      });
+      const maxAvg = Math.max(1000, ...avgs.map((a) => a.avgMs));
+      barsEl.innerHTML = avgs.map((a) => `
+        <div class="step-bar-row">
+          <div style="color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</div>
+          <div class="step-bar-track"><div class="step-bar-fill" style="width:${Math.max(a.avgMs > 0 ? 4 : 0, (a.avgMs / maxAvg) * 100)}%"></div></div>
+          <div class="mono" style="text-align:right; color:var(--text);">${formatMS(a.avgMs)}</div>
+        </div>
+      `).join('');
+    }
+
+    // Table
+    const tableWrap = $('wrapScenesTableWrap');
+    if (!scenes.length) {
+      tableWrap.innerHTML = '<div class="empty-state">No completed scenes to display.</div>';
+    } else {
+      const rows = scenes.map((s) => `
+        <tr>
+          <td><strong>${escapeHtml(s.scene)}</strong></td>
+          <td class="mono">${escapeHtml(s.durationHMS)}</td>
+          <td class="mono">${Number(s.durationMin).toFixed(2)}</td>
+          <td class="mono" style="color:var(--text-dim); font-size:12px;">${escapeHtml(s.startDisplay)}</td>
+          <td class="mono" style="color:var(--text-dim); font-size:12px;">${escapeHtml(s.finishDisplay)}</td>
+          <td style="color:var(--text-dim);">${escapeHtml(s.notes || '—')}</td>
+        </tr>
+      `).join('');
+      tableWrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Scene Name / Number</th>
+              <th>Duration (HH:MM:SS)</th>
+              <th>Minutes</th>
+              <th>Start</th>
+              <th>Finish</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+  }
+
+  function renderDrawer() {
+    const scenes = state.scenes;
+    const totalMs = scenes.reduce((a, s) => a + (s.durationMs || s.durationSec * 1000 || 0), 0);
+    $('drawerSummaryText').textContent = `${scenes.length} scene${scenes.length === 1 ? '' : 's'} • ${formatHMS(totalMs)}`;
+
+    const pendingCount = scenes.filter((s) => s.syncStatus === 'pending' || s.syncStatus === 'failed').length;
+    $('btnRetrySync').classList.toggle('hidden', !state.appsScriptUrl || pendingCount === 0);
+    if (pendingCount > 0) {
+      $('btnRetrySync').textContent = `Sync Pending (${pendingCount})`;
+    }
+
+    const chip = $('syncStatusChip');
+    if (state.appsScriptUrl) {
+      chip.className = 'pill-sync synced';
+      chip.textContent = 'Auto-Sync ON';
+    } else {
+      chip.className = 'pill-sync local';
+      chip.textContent = 'Manual';
+    }
+
+    const container = $('drawerScenesContainer');
+    if (!scenes.length) {
+      container.innerHTML = '<div class="empty-state">No scenes logged yet. Start mixing a scene and finish step 6 to record it here.</div>';
+      return;
+    }
+
+    const html = scenes.slice().reverse().map((s) => {
+      const syncClass = s.syncStatus === 'synced' ? 'synced' : (s.syncStatus === 'failed' ? 'failed' : (s.syncStatus === 'pending' ? 'pending' : 'local'));
+      const syncLabel = s.syncStatus === 'synced' ? 'Synced' : (s.syncStatus === 'failed' ? 'Retry' : (s.syncStatus === 'pending' ? 'Pending' : 'Local'));
+      const stepChips = (s.steps || []).map((st, idx) => `<span class="step-chip">${idx + 1}. ${formatMS(st.durationMs || 0)}</span>`).join('');
+      return `
+        <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px 13px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
+              <div style="font-weight:600; font-size:14px;">${escapeHtml(s.scene)}</div>
+              <div class="mono" style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
+                ${escapeHtml(s.startDisplay)} → ${escapeHtml((s.finishDisplay || '').slice(11))}
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div class="mono" style="font-size:15px; font-weight:700; color:var(--green);">${escapeHtml(s.durationHMS)}</div>
+              <div style="font-size:11px; color:var(--text-dim); margin-top:2px;">
+                ${Number(s.durationMin).toFixed(2)} min &nbsp;<span class="pill-sync ${syncClass}">${syncLabel}</span>
+              </div>
+            </div>
+          </div>
+          ${s.notes ? `<div style="font-size:12.5px; color:var(--text-dim); margin-top:7px; padding-top:7px; border-top:1px solid var(--border);">${escapeHtml(s.notes)}</div>` : ''}
+          <div class="step-breakdown-chips">${stepChips}</div>
+          <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+            <button class="btn btn-sm btn-danger" type="button" data-delete-scene="${escapeHtml(s.id)}">Remove</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    container.innerHTML = html;
+
+    container.querySelectorAll('[data-delete-scene]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-delete-scene');
+        if (btn.dataset.armed !== '1') {
+          btn.dataset.armed = '1';
+          btn.textContent = 'Confirm?';
+          setTimeout(() => {
+            if (btn.isConnected) {
+              btn.dataset.armed = '';
+              btn.textContent = 'Remove';
+            }
+          }, 2600);
+          return;
+        }
+        state.scenes = state.scenes.filter((s) => s.id !== id);
+        saveState();
+        render();
+        showToast('Scene removed from log');
+      });
+    });
+  }
+
+  // Actions
+  function startNewScene(name, notes) {
+    const cleanName = (name || '').trim();
+    if (!cleanName) return;
+    const now = new Date();
+    if (!state.sessionStartISO) {
+      state.sessionStartISO = now.toISOString();
+    }
+    state.sessionEndISO = null;
+    state.currentScene = {
+      name: cleanName,
+      notes: (notes || '').trim(),
+      startISO: now.toISOString(),
+      startDisplay: formatDateTime(now),
+      stepIndex: 0,
+      stepDurationsMs: [0, 0, 0, 0, 0, 0]
+    };
+    state.activeSceneElapsedMs = 0;
+    state.activeStepElapsedMs = 0;
+    state.isPaused = false;
+    state.lastTickAt = Date.now();
+    state.view = 'mixing';
+    saveState();
+    render();
+    showToast(`Started mixing: ${cleanName}`, 'success');
+  }
+
+  function togglePause() {
+    if (state.view !== 'mixing' || !state.currentScene) return;
+    const now = Date.now();
+    if (!state.isPaused && state.lastTickAt) {
+      const delta = Math.max(0, Math.min(now - state.lastTickAt, 5000));
+      state.activeSceneElapsedMs += delta;
+      state.activeStepElapsedMs += delta;
+    }
+    state.isPaused = !state.isPaused;
+    state.lastTickAt = now;
+    saveState();
+    render();
+  }
+
+  function prevStep() {
+    if (state.view !== 'mixing' || !state.currentScene) return;
+    if (state.currentScene.stepIndex <= 0) return;
+    commitCurrentStepElapsed();
+    state.currentScene.stepIndex -= 1;
+    state.lastTickAt = Date.now();
+    saveState();
+    render();
+  }
+
+  function nextStepOrFinish() {
+    if (state.view !== 'mixing' || !state.currentScene) return;
+    const isFinal = state.currentScene.stepIndex === STEPS.length - 1;
+    commitCurrentStepElapsed();
+    if (isFinal) {
+      finishCurrentScene(true);
+    } else {
+      state.currentScene.stepIndex += 1;
+      state.lastTickAt = Date.now();
+      saveState();
+      render();
+    }
+  }
+
+  function finishCurrentScene(returnToPrompt) {
+    if (!state.currentScene) return;
+    const now = new Date();
+    const cs = state.currentScene;
+    const durationMs = Math.max(0, Math.round(state.activeSceneElapsedMs));
+    const durationSec = Math.round(durationMs / 1000);
+    const record = {
+      id: `sc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      scene: cs.name,
+      durationMs,
+      durationSec,
+      durationHMS: formatHMS(durationMs),
+      durationMin: Number((durationMs / 60000).toFixed(2)),
+      startISO: cs.startISO,
+      startDisplay: cs.startDisplay,
+      finishISO: now.toISOString(),
+      finishDisplay: formatDateTime(now),
+      status: 'Completed',
+      notes: (cs.notes || '').trim(),
+      steps: STEPS.map((st, i) => ({
+        name: st.name,
+        durationMs: Math.round(cs.stepDurationsMs[i] || 0),
+        durationMin: Number(((cs.stepDurationsMs[i] || 0) / 60000).toFixed(2))
+      })),
+      stepMinutes: STEPS.map((st, i) => Number(((cs.stepDurationsMs[i] || 0) / 60000).toFixed(2))),
+      syncStatus: state.appsScriptUrl ? 'pending' : 'local'
+    };
+
+    state.scenes.push(record);
+    state.currentScene = null;
+    state.activeSceneElapsedMs = 0;
+    state.activeStepElapsedMs = 0;
+    state.isPaused = false;
+    state.lastTickAt = null;
+    if (returnToPrompt) {
+      state.view = 'prompt';
+    }
+    saveState();
+    render();
+
+    if (returnToPrompt) {
+      $('sceneInput').value = '';
+      $('sceneNotesInput').value = '';
+      setTimeout(() => $('sceneInput').focus(), 80);
+    }
+
+    showToast(`Logged ${record.scene} (${record.durationHMS})`, 'success');
+
+    if (state.appsScriptUrl) {
+      syncRecordToSheet(record);
+    }
+  }
+
+  function getStepMinutesArray(record) {
+    return STEPS.map((st, i) => {
+      if (Array.isArray(record.stepMinutes) && record.stepMinutes[i] != null) {
+        return Number(record.stepMinutes[i]);
+      }
+      const ms = (record.steps && record.steps[i] && record.steps[i].durationMs) || 0;
+      return Number((ms / 60000).toFixed(2));
+    });
+  }
+
+  async function syncRecordToSheet(record) {
+    if (!state.appsScriptUrl) return false;
+    try {
+      const payload = Object.assign({}, record, { stepMinutes: getStepMinutesArray(record) });
+      await fetch(state.appsScriptUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      record.syncStatus = 'synced';
+      saveState();
+      render();
+      return true;
+    } catch (e) {
+      record.syncStatus = 'failed';
+      saveState();
+      render();
+      showToast('Auto-sync failed — saved locally (retry anytime)', 'warn');
+      return false;
+    }
+  }
+
+  // Export helpers
+  function csvCell(v) {
+    const s = String(v ?? '');
+    if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  }
+
+  function exportCSV() {
+    if (!state.scenes.length) {
+      showToast('No scenes recorded yet to export', 'warn');
+      return;
+    }
+    const headers = [
+      'Scene Name / Number',
+      'Duration (HH:MM:SS)',
+      'Duration (Minutes)',
+      'Start Date & Time',
+      'Finish Date & Time',
+      'Status',
+      'Notes',
+      ...STEP_COLUMN_HEADERS
+    ];
+    const lines = [headers.map(csvCell).join(',')];
+    state.scenes.forEach((s) => {
+      const stepMins = getStepMinutesArray(s).map((m) => Number(m).toFixed(2));
+      lines.push([
+        s.scene,
+        s.durationHMS,
+        Number(s.durationMin).toFixed(2),
+        s.startDisplay,
+        s.finishDisplay,
+        s.status || 'Completed',
+        s.notes || '',
+        ...stepMins
+      ].map(csvCell).join(','));
+    });
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `servitus_mixing_log_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${state.scenes.length} scene${state.scenes.length === 1 ? '' : 's'} as CSV`, 'success');
+  }
+
+  async function copyText(text, successMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg, 'success');
+        return;
+      }
+    } catch (e) {
+      // Fallback below
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(successMsg, 'success');
+    } catch (e) {
+      showToast('Copy failed — please select manually', 'warn');
+    }
+  }
+
+  function copyTSV() {
+    if (!state.scenes.length) {
+      showToast('No scenes recorded yet to copy', 'warn');
+      return;
+    }
+    const clean = (v) => String(v ?? '').replace(/\t/g, ' ').replace(/\r?\n/g, ' ');
+    const rows = state.scenes.map((s) => {
+      const stepMins = getStepMinutesArray(s).map((m) => Number(m).toFixed(2));
+      return [
+        clean(s.scene),
+        clean(s.durationHMS),
+        Number(s.durationMin).toFixed(2),
+        clean(s.startDisplay),
+        clean(s.finishDisplay),
+        clean(s.status || 'Completed'),
+        clean(s.notes || ''),
+        ...stepMins
+      ].join('\t');
+    });
+    copyText(rows.join('\n'), `Copied ${state.scenes.length} row${state.scenes.length === 1 ? '' : 's'} — paste into cell A2 in Google Sheets!`);
+  }
+
+  // Drawer controls
+  function openDrawer() {
+    $('drawerBackdrop').classList.add('open');
+    $('logDrawer').classList.add('open');
+    $('appsScriptUrlInput').value = state.appsScriptUrl || '';
+  }
+
+  function closeDrawer() {
+    $('drawerBackdrop').classList.remove('open');
+    $('logDrawer').classList.remove('open');
+  }
+
+  // Wrap confirmation modal
+  function openWrapModal() {
+    const modal = $('wrapModal');
+    const text = $('wrapModalText');
+    const actions = $('wrapModalActions');
+    actions.innerHTML = '';
+
+    const addBtn = (label, cls, onClick) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `btn ${cls}`;
+      b.textContent = label;
+      b.addEventListener('click', onClick);
+      actions.appendChild(b);
+    };
+
+    if (state.view === 'mixing' && state.currentScene) {
+      text.textContent = `You're currently mixing "${state.currentScene.name}" (${formatHMS(state.activeSceneElapsedMs)}). Do you want to log it as completed before wrapping, or discard it?`;
+      addBtn('Keep Mixing', '', closeWrapModal);
+      addBtn('Discard & Wrap', 'btn-danger', () => {
+        state.currentScene = null;
+        state.activeSceneElapsedMs = 0;
+        state.activeStepElapsedMs = 0;
+        state.isPaused = false;
+        state.sessionEndISO = new Date().toISOString();
+        state.view = 'wrapped';
+        saveState();
+        closeWrapModal();
+        render();
+      });
+      addBtn('Log Scene & Wrap', 'btn-green', () => {
+        commitCurrentStepElapsed();
+        finishCurrentScene(false);
+        state.sessionEndISO = new Date().toISOString();
+        state.view = 'wrapped';
+        saveState();
+        closeWrapModal();
+        render();
+      });
+    } else {
+      text.textContent = `You have ${state.scenes.length} scene${state.scenes.length === 1 ? '' : 's'} logged this session. Officially wrap and view your full summary?`;
+      addBtn('Cancel', '', closeWrapModal);
+      addBtn("Yes, That's a Wrap!", 'btn-green', () => {
+        state.sessionEndISO = new Date().toISOString();
+        state.view = 'wrapped';
+        saveState();
+        closeWrapModal();
+        render();
+      });
+    }
+    modal.classList.add('open');
+  }
+
+  function closeWrapModal() {
+    $('wrapModal').classList.remove('open');
+  }
+
+  function openResetModal() {
+    $('resetModal').classList.add('open');
+  }
+
+  function closeResetModal() {
+    $('resetModal').classList.remove('open');
+  }
+
+  // Event listeners
+  $('promptForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    startNewScene($('sceneInput').value, $('sceneNotesInput').value);
+  });
+
+  $('btnPauseResume').addEventListener('click', togglePause);
+  $('btnPrevStep').addEventListener('click', prevStep);
+  $('btnNextStep').addEventListener('click', nextStepOrFinish);
+
+  $('activeNotesInput').addEventListener('input', (e) => {
+    if (state.currentScene) {
+      state.currentScene.notes = e.target.value;
+      saveState();
+    }
+  });
+
+  $('btnOpenLog').addEventListener('click', openDrawer);
+  $('btnCloseLog').addEventListener('click', closeDrawer);
+  $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+  $('btnWrapHeader').addEventListener('click', openWrapModal);
+  $('btnWrapInline').addEventListener('click', openWrapModal);
+  $('wrapModal').addEventListener('click', (e) => { if (e.target === $('wrapModal')) closeWrapModal(); });
+
+  $('btnNewSession').addEventListener('click', openResetModal);
+  $('btnResetCancel').addEventListener('click', closeResetModal);
+  $('resetModal').addEventListener('click', (e) => { if (e.target === $('resetModal')) closeResetModal(); });
+
+  $('btnResetKeep').addEventListener('click', () => {
+    state.view = 'prompt';
+    state.sessionEndISO = null;
+    saveState();
+    closeResetModal();
+    render();
+    setTimeout(() => $('sceneInput').focus(), 80);
+  });
+
+  $('btnResetClear').addEventListener('click', () => {
+    const savedUrl = state.appsScriptUrl;
+    state = defaultState();
+    state.appsScriptUrl = savedUrl;
+    saveState();
+    closeResetModal();
+    render();
+    setTimeout(() => $('sceneInput').focus(), 80);
+    showToast('Started fresh session');
+  });
+
+  $('btnExportCsv').addEventListener('click', exportCSV);
+  $('btnCopyTsv').addEventListener('click', copyTSV);
+  $('btnWrapExportCsv').addEventListener('click', exportCSV);
+  $('btnWrapCopyTsv').addEventListener('click', copyTSV);
+
+  $('btnRetrySync').addEventListener('click', async () => {
+    const pending = state.scenes.filter((s) => s.syncStatus === 'pending' || s.syncStatus === 'failed');
+    if (!pending.length) return;
+    let ok = 0;
+    for (const rec of pending) {
+      if (await syncRecordToSheet(rec)) ok++;
+    }
+    showToast(`Sent ${ok}/${pending.length} pending row(s) to Google Sheet`, ok === pending.length ? 'success' : 'warn');
+  });
+
+  $('btnToggleSyncHelp').addEventListener('click', () => {
+    $('syncCollapsible').classList.toggle('open');
+  });
+
+  $('appsScriptCode').textContent = CODE_GS_SNIPPET;
+
+  $('btnCopyAppsScript').addEventListener('click', () => {
+    copyText(CODE_GS_SNIPPET, 'Copied Code.gs snippet!');
+  });
+
+  $('btnSaveSyncUrl').addEventListener('click', () => {
+    const url = $('appsScriptUrlInput').value.trim();
+    if (url && !/^https:\/\/script\.google\.com\//i.test(url)) {
+      showToast('URL should start with https://script.google.com/', 'warn');
+      return;
+    }
+    state.appsScriptUrl = url;
+    saveState();
+    render();
+    showToast(url ? 'Live auto-sync enabled!' : 'Auto-sync URL cleared', 'success');
+  });
+
+  $('btnClearSyncUrl').addEventListener('click', () => {
+    state.appsScriptUrl = '';
+    $('appsScriptUrlInput').value = '';
+    saveState();
+    render();
+    showToast('Disconnected auto-sync');
+  });
+
+  $('btnTestSync').addEventListener('click', async () => {
+    const url = $('appsScriptUrlInput').value.trim() || state.appsScriptUrl;
+    if (!url) {
+      showToast('Paste your Apps Script Web App URL first', 'warn');
+      return;
+    }
+    state.appsScriptUrl = url;
+    saveState();
+    const nowStr = formatDateTime(new Date());
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          scene: 'TEST ROW (Safe to Delete)',
+          durationHMS: '00:01:00',
+          durationMin: 1.0,
+          startDisplay: nowStr,
+          finishDisplay: nowStr,
+          status: 'Completed',
+          notes: 'Connection test from Servitus — Mixing Session Tracker',
+          stepMinutes: [0.2, 0.15, 0.15, 0.25, 0.15, 0.1]
+        })
+      });
+      showToast('Test row sent — check your Google Sheet!', 'success');
+      render();
+    } catch (e) {
+      showToast('Could not reach Web App URL', 'warn');
+    }
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    const isTyping = tag === 'input' || tag === 'textarea' || (document.activeElement && document.activeElement.isContentEditable);
+
+    if (e.key === 'Escape') {
+      closeDrawer();
+      closeWrapModal();
+      closeResetModal();
+      return;
+    }
+
+    if (isTyping) return;
+    if ($('wrapModal').classList.contains('open') || $('resetModal').classList.contains('open')) return;
+
+    if (e.key === 'l' || e.key === 'L') {
+      e.preventDefault();
+      if ($('logDrawer').classList.contains('open')) closeDrawer();
+      else openDrawer();
+      return;
+    }
+
+    if (state.view === 'mixing' && !$('logDrawer').classList.contains('open')) {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePause();
+      } else if (e.key === 'ArrowRight' || e.key === 'Enter') {
+        e.preventDefault();
+        nextStepOrFinish();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevStep();
+      }
+    }
+  });
+
+  window.addEventListener('pagehide', saveState);
+  window.addEventListener('beforeunload', saveState);
+
+  // Initialize safely
+  function initApp() {
+    try {
+      startTicker();
+      render();
+      if (state.view === 'prompt') {
+        setTimeout(() => {
+          const input = $('sceneInput');
+          if (input && typeof input.focus === 'function') input.focus();
+        }, 100);
+      }
+    } catch (err) {
+      console.error('Initialization error:', err);
+      const promptEl = $('viewPrompt');
+      if (promptEl) promptEl.classList.remove('hidden');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+  // Register Service Worker safely (only on https/localhost, never breaks file:// or iframes)
+  try {
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
